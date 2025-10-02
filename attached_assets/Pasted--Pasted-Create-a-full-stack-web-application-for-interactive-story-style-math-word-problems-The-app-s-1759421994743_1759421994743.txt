@@ -1,0 +1,123 @@
+
+Pasted-Create-a-full-stack-web-application-for-interactive-story-style-math-word-problems-The-app-should--1759421984738_1759421984738.txt
+Create a full-stack web application for interactive, story-style math word problems. The app should present problems as short illustrated stories (images/animations), allow users to submit answers, and include a Node.js backend that parses/grades answers and returns step-by-step explanations. Use MongoDB for persistence. The generated repository must be ready to run locally and include sample seed data.
+
+Tech stack (explicit)
+
+- Frontend: React (Vite) + React Router v6 + Tailwind CSS + Framer Motion + react-lottie-player (for animations).
+- Backend: Node.js + Express.
+- Database: MongoDB via Mongoose (support MongoDB Atlas).
+- Math/Parsing libraries: mathjs and mathsteps (or equivalent) for evaluating expressions, simplification, and generating/explaining algebra steps.
+- Dev tools: ESLint, Prettier, Husky (pre-commit), basic Jest tests for backend logic.
+- Environment: .env with MONGODB_URI, PORT, JWT_SECRET (if auth implemented), CLOUDINARY_URL (optional for images).
+
+High-level features & pages (multi-page routing required)
+
+1. **Home** — Landing page with featured problems, quick play button.
+2. **Problem Gallery** — Paginated grid of problems with difficulty/tags filters and search.
+3. **Play / Problem Player** — Single problem view that: displays story text, images/animation, interactive variable inputs (if problem is randomized), answer input box (accepts numeric, algebraic expression, or multi-step text), “Submit” button, and shows server feedback including correctness, score, and step-by-step solution/explanation.
+4. **Create Problem (Admin/Teacher)** — Form to author a story-style problem, upload images/Lottie file, define variables and answer expression template, provide canonical solution steps. (Accessible only to authenticated teachers; for initial scaffold a simple boolean isAdmin can be used.)
+5. **Dashboard / Reports** — Admin view with submissions, performance stats (average score, most missed problems).
+6. **Auth** — Login/Register pages (optional; scaffold endpoints if requested).
+7. **About / Docs** — Short explanation of how to author problems (answer formats, variables).
+
+Database schema (Mongoose models) — essential fields
+
+**Problem**
+
+```
+{
+  "title": "Apples and Baskets",
+  "story": "Ravi has 3 baskets with 4 apples each. How many apples in total?",
+  "images": ["/assets/apples1.png"],
+  "animation": "/assets/apples-animation.json", // optional Lottie
+  "variables": { "baskets": 3, "perBasket": 4 }, // optional for randomization
+  "answerExpression": "baskets * perBasket",   // canonical expression, use mathjs
+  "solutionSteps": [
+     "Multiply baskets by apples per basket: baskets * perBasket",
+     "3 * 4 = 12"
+  ],
+  "tags": ["arithmetic","multiplication"],
+  "difficulty": "easy",
+  "createdBy": "teacherId",
+  "createdAt": "ISODate"
+}
+```
+
+**Submission**
+
+```
+{
+  "problemId": "ObjectId",
+  "userId": "ObjectId | null",
+  "submittedAnswer": "12",
+  "normalizedAnswer": "12",
+  "isCorrect": true,
+  "score": 1,
+  "feedback": "Correct. 3 × 4 = 12",
+  "explanationSteps": ["3 × 4 = 12"],
+  "createdAt": "ISODate"
+}
+```
+
+Backend API contract (required endpoints)
+
+- GET /api/problems?page=&limit=&tag=&difficulty=&q= — list problems.
+- GET /api/problems/:id — get single problem.
+- POST /api/problems — create problem (admin). Request: problem body.
+- PUT /api/problems/:id — update (admin).
+- DELETE /api/problems/:id — delete (admin).
+- POST /api/problems/:id/submit — **core** endpoint. Accepts { submittedAnswer, userInputSteps? }. Returns JSON { isCorrect, score, normalizedAnswer, explanationSteps: [..], feedback, debug?: {...} }.
+- GET /api/submissions?userId=&problemId= — list submissions (admin/user).
+
+Answer verification algorithm (server-side) — include as explicit requirement
+
+1. **Normalization**: Trim, lower-case, remove whitespace, convert common words (e.g., “12 apples” → “12”). Convert fractions like “3/4” to numeric form using mathjs. Detect units and ignore them if allowed.
+2. **Type detection**: If answerExpression exists for problem, treat as expression comparison. If numeric expected, parse numeric. If student provided multi-step text, attempt to parse each step.
+3. **Expression equivalence**: Use mathjs.simplify(studentExpr - canonicalExpr) and test whether the result simplifies to 0 (within a numeric tolerance). For floating comparisons, use abs(diff) < 1e-9.
+4. **Step-by-step checking**: If solutionSteps provided, attempt to use mathsteps to parse the canonical solution and compare student’s steps semantic meaning to each canonical step. If mathsteps cannot parse an arbitrary student step, attempt best-effort matching (tokenize expressions and compare simplified forms). Provide feedback where the first incorrect or mismatching step occurs.
+5. **Fallback scoring**: If the expression cannot be parsed, offer partial credit where the last step is close numerically (within tolerance). Return a clear explanationSteps array describing the canonical solution and where the student diverged.
+
+Implementation notes required in the scaffold (explicit)
+
+- Use mathjs to evaluate and simplify expressions on the server.
+- Use mathsteps (or fallbacks) to produce human-readable algebraic steps. If mathsteps doesn’t produce a full explanation for the canonical expression, include your own templated explanation stored in solutionSteps.
+- Include middleware that validates MONGODB_URI env and fails with clear error if not set.
+- Seed script: scripts/seed.js to insert 10 sample problems (mixed numeric and algebraic; some randomizable with variables) into the DB.
+- Example of POST /api/problems/:id/submit response format:
+
+```
+{
+  "isCorrect": true,
+  "score": 1,
+  "normalizedAnswer": "12",
+  "explanationSteps": [
+    "Step 1: Multiply baskets by apples each -> 3 * 4",
+    "Step 2: 3 * 4 = 12"
+  ],
+  "feedback": "Correct — 12 apples in total."
+}
+```
+
+- Provide unit tests for the submit logic verifying: numeric equality, algebraic equivalence, simple fraction handling, and an incorrect case.
+
+Frontend specifics (explicit)
+
+- Use React Router v6 for all pages (Home, Gallery, Play/:id, Create, Dashboard, Auth). Use nested routes where appropriate.
+- Problem Player UI: show story text in a left column and an image/animation on the right. Under the story, show: answer input, optional step input area (textarea) for multi-step answers, “Submit” button, and a results panel that displays server feedback and the canonical step solution (collapsible).
+- Use react-lottie-player to render .json Lottie animations; use Framer Motion for small entrance animations.
+- Provide a ProblemCard component used in gallery; ProblemPlayer component handles the submit flow and shows step-by-step explanation received from backend.
+- Provide a utils module that normalizes user input client-side before sending (e.g., remove units, trim). But the canonical check occurs server-side.
+
+Non-functional & deployment
+
+- Add a README that documents setup (how to create MongoDB Atlas cluster or run with local Mongo), env vars, seed command, and how to run both client & server.
+
+Deliverables & acceptance criteria (what to generate)
+
+1. Full project scaffold (client + server) with the described pages and routes.
+2. Mongoose schemas for Problem and Submission and seed script with sample problems.
+3. Implementation of POST /api/problems/:id/submit with mathjs + mathsteps verification and clear JSON response.
+4. Frontend Problem Player connected to the submit endpoint and rendering server feedback & explanation steps.
+5. Minimal auth scaffolding (JWT-based) with route protection for create/edit actions (can be toggled off for demo).
+6. README, Docker configs, and basic tests.
