@@ -161,15 +161,15 @@ userProgressSchema.statics.getUserSummary = async function (userId) {
 // Static method to get progress by difficulty
 userProgressSchema.statics.getProgressByDifficulty = async function (userId) {
   const Problem = mongoose.model("Problem");
-  
+
   // First, get all problems grouped by difficulty to get total counts
   const totalsByDifficulty = await Problem.aggregate([
     {
       $group: {
         _id: "$difficulty",
-        total: { $sum: 1 }
-      }
-    }
+        total: { $sum: 1 },
+      },
+    },
   ]);
 
   // Then get user's progress by difficulty
@@ -200,19 +200,23 @@ userProgressSchema.statics.getProgressByDifficulty = async function (userId) {
 
   // Create a map of user progress for quick lookup
   const progressMap = {};
-  userProgress.forEach(p => {
+  userProgress.forEach((p) => {
     progressMap[p._id] = p;
   });
 
   // Combine total counts with user progress
-  return totalsByDifficulty.map(total => {
-    const userProg = progressMap[total._id] || { attempted: 0, solved: 0, averageScore: 0 };
+  return totalsByDifficulty.map((total) => {
+    const userProg = progressMap[total._id] || {
+      attempted: 0,
+      solved: 0,
+      averageScore: 0,
+    };
     return {
       _id: total._id,
       total: total.total,
       attempted: userProg.attempted,
       solved: userProg.solved,
-      averageScore: userProg.averageScore
+      averageScore: userProg.averageScore,
     };
   });
 };

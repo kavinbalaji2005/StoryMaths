@@ -197,10 +197,7 @@ export default function Home() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                 >
-                  <ProblemCard
-                    {...problem}
-                    isTeacher={isTeacher}
-                  />
+                  <ProblemCard {...problem} isTeacher={isTeacher} />
                 </motion.div>
               ))
             ) : (

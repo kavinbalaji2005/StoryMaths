@@ -1,11 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  CheckCircle2,
-  Star,
-  Trophy,
-} from "lucide-react";
+import { CheckCircle2, Star, Trophy } from "lucide-react";
 import { motion } from "framer-motion";
 
 /**
@@ -17,10 +13,7 @@ export default function ProgressStats({ summary, byDifficulty = [] }) {
     return null;
   }
 
-  const {
-    totalProblems = 0,
-    solvedProblems = 0,
-  } = summary;
+  const { totalProblems = 0, solvedProblems = 0 } = summary;
 
   // Calculate achievements
   const achievements = [];
@@ -97,9 +90,7 @@ export default function ProgressStats({ summary, byDifficulty = [] }) {
               <div className="space-y-4">
                 {byDifficulty.map((diff) => {
                   const percentage =
-                    diff.total > 0
-                      ? (diff.solved / diff.total) * 100
-                      : 0;
+                    diff.total > 0 ? (diff.solved / diff.total) * 100 : 0;
 
                   return (
                     <div key={diff._id} className="space-y-2">
